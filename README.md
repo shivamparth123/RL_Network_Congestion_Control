@@ -44,36 +44,8 @@ The OMNeT++ model is an additional comparison environment; it does not replace t
 
 The same congestion-control problem is evaluated using two complementary environments: a fast Python fluid model for training and an OMNeT++ packet-level model for packet-oriented validation.
 
-```mermaid
-flowchart TB
-    CFG["Configuration and capacity patterns"]
-    subgraph FLUID["Python / Gymnasium fluid environment"]
-      ENV["CongestionEnv"]
-      OBS["40-value observation"]
-      AGENT["Controller: Random / Fixed / AIMD / Q-learning / DQN / PPO"]
-      STEP["Rate action → queue and link simulation"]
-      REWARD["Next observation + reward"]
-      ENV --> OBS --> AGENT --> STEP --> REWARD
-      REWARD --> OBS
-    end
-    subgraph PACKET["OMNeT++ packet-level environment"]
-      S["RateSender"]
-      Q["BottleneckQueue"]
-      R["Receiver / ACK"]
-      BR["AgentBridge"]
-      S --> Q --> R
-      R -. "ACK path" .-> S
-      BR <--> S
-    end
-    TCP["Local TCP bridge: CONFIG / RATE / OBS"]
-    EVAL["Evaluation and generalisation"]
-    CFG --> ENV
-    AGENT --> TCP
-    TCP <--> BR
-    STEP --> EVAL
-    PACKET --> EVAL
-    EVAL --> OUT["CSV results · plots · dashboard"]
-```
+![Project architecture](assets/project_architecture.svg)
+
 
 For the full architecture, module responsibilities, feedback loop and simulator differences, see [docs/architecture.md](docs/architecture.md).
 
@@ -125,6 +97,25 @@ The following results are recorded in the repository's root README and correspon
 | PPO | 373.1 | 0.988 | 115 | 0.0% |
 
 These are existing project results, not a claim that the OMNeT++ parity check has passed on every machine. Generalisation results are in `results/generalization_summary.csv`; Python evaluation figures are in `results/figures/`.
+
+### Result visualisations
+
+**Python controller comparison**
+
+![Python fluid-simulator controller comparison](results/figures/bars.png)
+
+**Generalisation across network conditions**
+
+![Generalisation results](results/figures/generalization.png)
+
+**Python versus OMNeT++**
+
+![Cross-simulator comparison](results/omnet/figures/python_vs_omnet_summary.png)
+
+**Example Markov-capacity time series**
+
+![Markov-capacity time series](results/figures/time_series_markov.png)
+
 
 ## Requirements
 
