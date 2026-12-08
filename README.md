@@ -1,5 +1,21 @@
 # RL-Based Network Congestion Control
 
+<p align="center">
+  <strong>Learning Sending Rates under Fluctuating Network Capacity</strong><br/>
+  Adaptive congestion control with reinforcement learning, a Python fluid simulator and an OMNeT++ packet-level model.
+</p>
+
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" />
+  <img alt="Gymnasium" src="https://img.shields.io/badge/Environment-Gymnasium-6C9BD2" />
+  <img alt="Deep RL" src="https://img.shields.io/badge/Deep%20RL-DQN%20%7C%20PPO-8A2BE2" />
+  <img alt="Simulator" src="https://img.shields.io/badge/Simulator-OMNeT%2B%2B-2E8B57" />
+</p>
+
+[Project architecture](docs/architecture.md) · [Demo recording guide](docs/demo_recording_guide.md) · [Release checklist](docs/repository_release_checklist.md)
+
+> **At a glance:** 7 controllers · 2 complementary simulators · 40-value observation · 7 rate-adjustment actions · 12 generalisation suites
+
 A reinforcement-learning project that adjusts a sender's transmission rate over a changing bottleneck link. The repository contains **two simulators**:
 
 1. **Python fluid simulator** — the main Gymnasium environment used to train and evaluate controllers quickly.
@@ -10,6 +26,8 @@ The OMNeT++ model is an additional comparison environment; it does not replace t
 ## Contents
 
 - [Project overview](#project-overview)
+- [Architecture at a glance](#architecture-at-a-glance)
+- [Demo and visual walkthrough](#demo-and-visual-walkthrough)
 - [Requirements](#requirements)
 - [Quick start: Python simulator](#quick-start-python-simulator)
 - [OMNeT++ setup on Windows using WSL](#omnet-setup-on-windows-using-wsl)
@@ -21,6 +39,57 @@ The OMNeT++ model is an additional comparison environment; it does not replace t
 - [How the RL environment works](#how-the-rl-environment-works)
 - [Repository layout](#repository-layout)
 - [Known differences and interpretation](#known-differences-and-interpretation)
+
+## Architecture at a glance
+
+The same congestion-control problem is evaluated using two complementary environments: a fast Python fluid model for training and an OMNeT++ packet-level model for packet-oriented validation.
+
+```mermaid
+flowchart TB
+    CFG["Configuration and capacity patterns"]
+    subgraph FLUID["Python / Gymnasium fluid environment"]
+      ENV["CongestionEnv"]
+      OBS["40-value observation"]
+      AGENT["Controller: Random / Fixed / AIMD / Q-learning / DQN / PPO"]
+      STEP["Rate action → queue and link simulation"]
+      REWARD["Next observation + reward"]
+      ENV --> OBS --> AGENT --> STEP --> REWARD
+      REWARD --> OBS
+    end
+    subgraph PACKET["OMNeT++ packet-level environment"]
+      S["RateSender"]
+      Q["BottleneckQueue"]
+      R["Receiver / ACK"]
+      BR["AgentBridge"]
+      S --> Q --> R
+      R -. "ACK path" .-> S
+      BR <--> S
+    end
+    TCP["Local TCP bridge: CONFIG / RATE / OBS"]
+    EVAL["Evaluation and generalisation"]
+    CFG --> ENV
+    AGENT --> TCP
+    TCP <--> BR
+    STEP --> EVAL
+    PACKET --> EVAL
+    EVAL --> OUT["CSV results · plots · dashboard"]
+```
+
+For the full architecture, module responsibilities, feedback loop and simulator differences, see [docs/architecture.md](docs/architecture.md).
+
+## Demo and visual walkthrough
+
+The repository includes a Streamlit dashboard for replaying controller episodes, inspecting sending rate versus capacity, buffer occupancy, latency, throughput and loss, and comparing controllers on the same episode.
+
+Run it from the repository root:
+
+```bash
+streamlit run src/evaluation/dashboard.py
+```
+
+Then open [http://localhost:8501](http://localhost:8501).
+
+A short screen-recording plan with suggested narration and scene order is available in [docs/demo_recording_guide.md](docs/demo_recording_guide.md). Add a real screenshot or demo GIF under an `assets/` directory after capturing it from your working installation; no placeholder image is presented as an actual project screenshot.
 
 ## Project overview
 
@@ -352,7 +421,7 @@ scripts/                          OMNeT watcher/parity checks, AIMD tuning, batc
 tests/                            Python and OMNeT bridge tests
 models/                           Saved trained policies
 results/                          Existing metrics, traces, logs, and figures
-report/                            Project report source and PDF, if included in your checkout
+docs/                             Architecture, demo and release documentation
 ```
 
 ## Known differences and interpretation
@@ -360,3 +429,7 @@ report/                            Project report source and PDF, if included in
 The OMNeT++ model uses discrete 1500-byte packets, a finite drop-tail queue, and ACK-based latency measurements. The Python model uses fluid volumes and includes configurable latency noise and non-congestive random loss. These differences are intentional and can make an agent trained only in the Python simulator behave differently in OMNeT++.
 
 Use the Python simulator for fast training and broad statistical evaluation. Use OMNeT++ to inspect packet-level effects, run matched comparisons, and study how queueing, drops, and ACK feedback affect controller behaviour.
+
+## Repository presentation and release
+
+Before publishing a tagged release, review [the repository release checklist](docs/repository_release_checklist.md). It covers the project social-preview image, topics, CI, reproducibility checks, citation metadata and licence decisions. A licence is intentionally not added automatically: all project contributors should agree to the licence terms first.
